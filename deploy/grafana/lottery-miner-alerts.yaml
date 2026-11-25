@@ -20,7 +20,9 @@ groups:
         annotations:
           summary: "A Lottery Miner share reached the Bitcoin network difficulty: check ckpool and your wallet"
         noDataState: OK
-        execErrState: Error
+        # A failed evaluation (e.g. Grafana's SQLite locked, 2026-11-25) must not
+        # page as a block: keep the previous state instead.
+        execErrState: KeepLast
         data:
           - refId: A
             relativeTimeRange: { from: 900, to: 0 }
