@@ -169,6 +169,16 @@ panels += [
          20, color="green", desc="Desktop CPU + GPU miners and the oxyhome miner unit."),
 ]
 advance(4)
+panels.append(row("Network share"))
+panels += [
+    stat("Monero network share", "%s / scalar(max(lm_network_hashrate_hps{coin=\"xmr\"}))" % XMR_HR,
+         0, w=6, unit="percentunit", decimals=6, color=XMR,
+         desc="Your combined Monero hashrate (desktop + oxyhome) as a share of the Monero network hashrate."),
+    stat("Bitcoin network share", "%s / scalar(max(lm_network_hashrate_hps{coin=\"btc\"}))" % BTC_HR,
+         6, w=6, unit="percentunit", decimals=10, color=BTC,
+         desc="Your combined Bitcoin hashrate (GPU + desktop CPU on BTC + oxyhome) over the Bitcoin network hashrate. Tiny by design: solo BTC is a lottery."),
+]
+advance(4)
 
 # ---------------------------------------------------------------- hashrate
 panels.append(row("Hashrate"))
