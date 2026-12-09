@@ -628,13 +628,15 @@ impl Dashboard {
     }
 
     /// Network difficulty from mempool.space, falling back to the miner log.
+    /// The fallback is filtered: on 2026-12-08 a pool/job DIFF of 1.1M stood in
+    /// for it while mempool.space was down and fired the block-found alert.
     pub fn difficulty(&self) -> Option<f64> {
         if let Some(Ok(n)) = &self.network {
             if n.difficulty.is_some() {
                 return n.difficulty;
             }
         }
-        self.local.iter().find_map(|i| i.netdiff)
+        self.local.iter().filter_map(|i| i.netdiff).find(|d| plausible_btc_netdiff(*d))
     }
 
     pub fn network_numbers(&self) -> Network {
@@ -1121,8 +1123,8 @@ fn collect_local(handles: Vec<InstanceHandle>) -> Vec<InstanceView> {
                         v.pool_diff = s.difficulty;
                     }
                     // The API's DIFF is the network difficulty.
-                    if v.netdiff.is_none() {
-                        v.netdiff = s.difficulty.filter(|d| *d > 1e6);
+                    if v.netdiff.is_none() && h.kind != miner::ApiKind::Xmrig {
+                        v.netdiff = s.difficulty.filter(|d| plausible_btc_netdiff(*d));
                     }
                 }
                 Err(e) => v.api_error = Some(e),
@@ -1130,4 +1132,20 @@ fn collect_local(handles: Vec<InstanceHandle>) -> Vec<InstanceView> {
             v
         })
         .collect()
+}
+
+/// Bitcoin difficulty has been above 1e13 since 2019; anything far lower is a
+/// pool or job difficulty, not the network's.
+pub fn plausible_btc_netdiff(d: f64) -> bool {
+    d >= 1e12
+}
+
+#[cfg(test)]
+mod netdiff_tests {
+    #[test]
+    fn rejects_pool_diffs() {
+        assert!(super::plausible_btc_netdiff(1.45e14));
+        assert!(!super::plausible_btc_netdiff(1_135_257.0));
+        assert!(!super::plausible_btc_netdiff(7.0e11)); // Monero network diff
+    }
 }
