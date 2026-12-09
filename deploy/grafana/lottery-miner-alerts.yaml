@@ -30,10 +30,11 @@ groups:
             model:
               refId: A
               instant: true
+              # >= 1e12: a pool/job DIFF reported as network difficulty fired this on 2026-12-08.
               expr: >-
                 (sum(increase(lm_blocks_found_total[15m])) or vector(0))
-                + (count(max(lm_pool_best_share_difficulty{coin="btc"}) >= scalar(max(lm_network_difficulty{coin="btc"}))) or vector(0))
-                + (count(max(lm_share_best_difficulty{coin="btc"}) >= scalar(max(lm_network_difficulty{coin="btc"}))) or vector(0))
+                + (count(max(lm_pool_best_share_difficulty{coin="btc"}) >= scalar(max(lm_network_difficulty{coin="btc"} >= 1e12))) or vector(0))
+                + (count(max(lm_share_best_difficulty{coin="btc"}) >= scalar(max(lm_network_difficulty{coin="btc"} >= 1e12))) or vector(0))
           - refId: C
             datasourceUid: __expr__
             model:
